@@ -46,6 +46,12 @@ contract FactoryTest is Test, TestBase {
         assertEq(sharesToBuy, calculatedSharesAmount);
     }
 
+    function test_SharesAmountEur() public view {
+        uint256 cost = factory.getAmountInEur(1, sharesToBuy);
+        uint256 calculatedSharesAmount = factory.getAmountOutEur(1, cost);
+        assertEq(sharesToBuy, calculatedSharesAmount);
+    }
+
     function test_Invest() public {
         LendOperation opLend = LendOperation(factory.getOperation(1).opToken);
         bytes memory signature = getMintSignature(address(user), 1, sharesToBuy, testNonce);

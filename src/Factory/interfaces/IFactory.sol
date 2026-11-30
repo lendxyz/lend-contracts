@@ -130,6 +130,7 @@ interface ILendFactory {
     function getAmountIn(uint256 id, uint256 sharesAmount) external view returns (uint256 usdcCost);
     function getAmountInEur(uint256 id, uint256 sharesAmount) external view returns (uint256 eurcCost);
     function getAmountOut(uint256 id, uint256 usdcAmount) external view returns (uint256 sharesAmount);
+    function getAmountOutEur(uint256 id, uint256 eurcAmount) external view returns (uint256 sharesAmount);
     function fiatInvest(
         uint256 id,
         uint256 sharesAmount,

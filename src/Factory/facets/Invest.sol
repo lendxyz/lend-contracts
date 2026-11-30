@@ -305,4 +305,17 @@ contract Invest {
             sharesAmount = 1;
         }
     }
+
+    function getAmountOutEur(uint256 id, uint256 eurcAmount) external view returns (uint256 sharesAmount) {
+        AppStorage storage s = LibAppStorage.appStorage();
+
+        if (id > s.operationCount) revert Events.OpNotExist();
+        if (eurcAmount <= 0) revert Events.InputCannotBeZero();
+
+        sharesAmount = (eurcAmount * PRICE_PRECISION) / s.operations[id].eurPerShares;
+
+        if (sharesAmount <= 0) {
+            sharesAmount = 1;
+        }
+    }
 }
