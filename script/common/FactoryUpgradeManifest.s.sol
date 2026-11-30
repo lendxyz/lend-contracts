@@ -19,33 +19,5 @@ import {FactoryUpgrade} from "script/common/FactoryUpgrade.s.sol";
 ///
 ///         Empty it once the upgrade is executed: a stale declaration aborts the next upgrade (it is not in the diff).
 abstract contract FactoryUpgradeManifest is Constants {
-    function manifest() internal pure returns (FactoryUpgrade.Manifest memory m) {
-        m.redeployedFacets = new string[](4);
-        m.redeployedFacets[0] = "Admin";
-        m.redeployedFacets[1] = "Getters";
-        m.redeployedFacets[2] = "Invest";
-        m.redeployedFacets[3] = "Operations";
-
-        m.addedFunctions = new string[](6);
-        m.addedFunctions[0] = "refundUser(uint256,address,uint256,uint256,uint256)";
-        m.addedFunctions[1] = "batchRefundUsers(uint256,(address,uint256,uint256,uint256)[])";
-        m.addedFunctions[2] = "fiatRefund(uint256,address,address,uint256)";
-        m.addedFunctions[3] = "voidNonce(string,bytes)";
-        m.addedFunctions[4] = "opLendVoidNonce(uint256,string)";
-        m.addedFunctions[5] = "getAmountOutEur(uint256,uint256)";
-
-        m.removedFunctions = new string[](12);
-        m.removedFunctions[0] = "predeposits(uint256,address)";
-        m.removedFunctions[1] = "gifted(uint256,address)";
-        m.removedFunctions[2] = "claimableTotal(uint256,address)";
-        m.removedFunctions[3] = "predepositsOpen(uint256)";
-        m.removedFunctions[4] = "predeposit(uint256,uint256,string,bytes)";
-        m.removedFunctions[5] = "giftOpTokens(uint256,uint256,address)";
-        m.removedFunctions[6] = "claimOpTokens(uint256,address)";
-        m.removedFunctions[7] = "claimOpTokensAndBridge(uint256,uint32)";
-        m.removedFunctions[8] = "claimOpTokensBatch(uint256,address[])";
-        m.removedFunctions[9] = "setPredeposits(uint256,bool)";
-        m.removedFunctions[10] = "refundUser(uint256,address)";
-        m.removedFunctions[11] = "batchRefundUsers(uint256,address[],uint256)";
-    }
+    function manifest() internal pure returns (FactoryUpgrade.Manifest memory m) {}
 }

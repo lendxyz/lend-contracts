@@ -7,7 +7,7 @@ import "@openzeppelin/contracts-upgradeable/proxy/utils/UUPSUpgradeable.sol";
 import {AggregatorV3Interface} from "@chainlink/contracts/src/v0.8/shared/interfaces/AggregatorV3Interface.sol";
 import {LendOperation} from "src/opLend.sol";
 
-/// @custom:oz-upgrades-from src/legacy/OpLendWallet/OpLendWalletV1.sol:OpLendWalletV1
+/// @custom:oz-upgrades-from src/legacy/OpLendWallet/OpLendWalletV2.sol:OpLendWalletV2
 contract OpLendWallet is Initializable, OwnableUpgradeable, UUPSUpgradeable {
     address internal backendSigner;
 

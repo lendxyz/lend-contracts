@@ -49,13 +49,20 @@ remappings = [
     '@layerzerolabs/test-devtools-evm-foundry/=lib/devtools/packages/test-devtools-evm-foundry/',
 ]
 
+# dRPC, keyed: export DRPC_API_KEY (or set it in .env). Pass these aliases to --rpc-url / --fork-url.
 [rpc_endpoints]
-mainnet = "https://ethereum-rpc.publicnode.com"
-sepolia = "https://ethereum-sepolia-rpc.publicnode.com"
-base-sepolia = "https://base-sepolia-rpc.publicnode.com"
-arbitrum-sepolia = "https://arbitrum-sepolia-rpc.publicnode.com"
-bsc-testnet = "https://bsc-testnet-dataseed.bnbchain.org"
-polygon-testnet = "https://polygon-amoy-bor-rpc.publicnode.com"
+mainnet = "https://lb.drpc.live/ethereum/${DRPC_API_KEY}"
+arbitrum = "https://lb.drpc.live/arbitrum/${DRPC_API_KEY}"
+base = "https://lb.drpc.live/base/${DRPC_API_KEY}"
+bsc = "https://lb.drpc.live/bsc/${DRPC_API_KEY}"
+polygon = "https://lb.drpc.live/polygon/${DRPC_API_KEY}"
+sonic = "https://lb.drpc.live/sonic/${DRPC_API_KEY}"
+linea = "https://lb.drpc.live/linea/${DRPC_API_KEY}"
+sepolia = "https://lb.drpc.live/sepolia/${DRPC_API_KEY}"
+base-sepolia = "https://lb.drpc.live/base-sepolia/${DRPC_API_KEY}"
+arbitrum-sepolia = "https://lb.drpc.live/arbitrum-sepolia/${DRPC_API_KEY}"
+bsc-testnet = "https://lb.drpc.live/bsc-testnet/${DRPC_API_KEY}"
+polygon-testnet = "https://lb.drpc.live/polygon-amoy/${DRPC_API_KEY}"
 
 [etherscan]
 mainnet = { key = "${ETHERSCAN_API_KEY}" }

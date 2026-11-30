@@ -8,7 +8,7 @@ import "@openzeppelin/contracts-upgradeable/proxy/utils/Initializable.sol";
 import "@openzeppelin/contracts-upgradeable/proxy/utils/UUPSUpgradeable.sol";
 import {IPoolDataProvider, IPoolAddressesProvider, IPool} from "src/utils/AaveInterfaces.sol";
 
-/// @custom:oz-upgrades-from src/legacy/Rewards/RewardsV2.sol:LendRewardsV2
+/// @custom:oz-upgrades-from src/legacy/Rewards/RewardsV3.sol:LendRewardsV3
 contract LendRewards is Initializable, OwnableUpgradeable, UUPSUpgradeable {
     IERC20 public rewardToken;
 

@@ -1,3 +1,6 @@
+# RPCs: --rpc-url / --fork-url take the aliases of foundry.toml [rpc_endpoints] (keyed dRPC), which read DRPC_API_KEY
+# from the environment or .env.
+
 # Ledger derivation path of the signer, used by every Ledger target. Override with `make <target> hd="m/44'/60'/0'/0/0"`.
 hd ?= m/44'/60'/5'/0/0
 
@@ -40,13 +43,13 @@ fmt:
 tests:
 	chmod +x test/check-storage.sh
 	forge cache clean && forge clean
-	forge test -vvv --fork-url https://ethereum-rpc.publicnode.com
+	forge test -vvv --fork-url mainnet
 
 gas-report:
-	forge test --fork-url https://ethereum-rpc.publicnode.com --gas-report
+	forge test --fork-url mainnet --gas-report
 
 coverage:
-	forge coverage -vvv --fork-url https://ethereum-rpc.publicnode.com
+	forge coverage -vvv --fork-url mainnet
 
 build:
 	forge cache clean && forge clean
@@ -59,31 +62,39 @@ remappings:
 	forge remappings > remappings.txt
 
 deploy-factory-mainnet:
-	forge script script/DeployFactory.s.sol:DeployFactory -vvvv --slow --broadcast --ledger --hd-paths "$(hd)" --rpc-url https://ethereum-rpc.publicnode.com --verify
+	forge script script/DeployFactory.s.sol:DeployFactory -vvvv --slow --broadcast --ledger --hd-paths "$(hd)" --rpc-url mainnet --verify
 
 deploy-factory-testnet:
-	forge script script/DeployFactory.s.sol:DeployFactory -vvvv --slow --broadcast --private-key $(pk) --rpc-url https://ethereum-sepolia-rpc.publicnode.com --verify
+	forge script script/DeployFactory.s.sol:DeployFactory -vvvv --slow --broadcast --private-key $(pk) --rpc-url sepolia --verify
 
 deploy-facet-upgrade-mainnet:
 	forge cache clean && forge clean
 	forge compile
-	forge script script/mainnet/DeployFacetUpgrade.s.sol:DeployFacetUpgrade -vvv --slow --broadcast --ledger --hd-paths "$(hd)" --rpc-url https://ethereum-rpc.publicnode.com --verify
-	LEDGER_HD_PATH="$(hd)" forge script script/mainnet/DeployFacetUpgrade.s.sol:ProposeFacetUpgrade -vvv --broadcast --rpc-url https://ethereum-rpc.publicnode.com --sender $$(cast wallet address --ledger --mnemonic-derivation-path "$(hd)")
+	forge script script/mainnet/DeployFacetUpgrade.s.sol:DeployFacetUpgrade -vvv --slow --broadcast --ledger --hd-paths "$(hd)" --rpc-url mainnet --verify --sender $$(cast wallet address --ledger --mnemonic-derivation-path "$(hd)")
+	LEDGER_HD_PATH="$(hd)" forge script script/mainnet/DeployFacetUpgrade.s.sol:ProposeFacetUpgrade -vvv --broadcast --rpc-url mainnet --sender $$(cast wallet address --ledger --mnemonic-derivation-path "$(hd)")
 
 # Sepolia runs Glamsterdam (state-gas repricing); forge simulates Prague gas and under-limits every tx.
 # --skip-simulation makes forge use the node's eth_estimateGas per tx instead.
 upgrade-factory-testnet:
-	forge script script/testnet/UpgradeFactory.s.sol:UpgradeFactoryTestnet -vvv --slow --skip-simulation --broadcast --private-key $(pk) --rpc-url https://ethereum-sepolia-rpc.publicnode.com --verify
+	forge script script/testnet/UpgradeFactory.s.sol:UpgradeFactoryTestnet -vvv --slow --skip-simulation --broadcast --private-key $(pk) --rpc-url sepolia --verify
 
-# The beacon update is estimated right after the implementation deployment: the Tenderly gateway serves consistent state,
-# publicnode's load balancer can answer from a node that has not seen the deployment yet.
+# Sepolia: the factory owns the beacon (`updateOpLendImplementation`); other testnets: the testnet owner owns it (`upgradeTo`).
 upgrade-oplend-testnet:
 	forge cache clean && forge clean
 	forge compile
-	forge script script/testnet/UpgradeOpLend.s.sol:UpgradeOpLendTestnet -vvv --slow --skip-simulation --broadcast --private-key $(pk) --rpc-url https://sepolia.gateway.tenderly.co --verify
+	# Ethereum Sepolia (Glamsterdam: --skip-simulation, see upgrade-factory-testnet)
+	forge script script/testnet/UpgradeOpLend.s.sol:UpgradeOpLendTestnet -vvv --slow --skip-simulation --broadcast --private-key $(pk) --rpc-url sepolia --verify
+	# Arbitrum Sepolia
+	forge script script/testnet/UpgradeOpLend.s.sol:UpgradeOpLendTestnet -vvv --slow --broadcast --private-key $(pk) --rpc-url arbitrum-sepolia --verify
+	# Base Sepolia
+	forge script script/testnet/UpgradeOpLend.s.sol:UpgradeOpLendTestnet -vvv --slow --broadcast --private-key $(pk) --rpc-url base-sepolia --verify
+	# BSC Testnet
+	forge script script/testnet/UpgradeOpLend.s.sol:UpgradeOpLendTestnet -vvv --slow --broadcast --private-key $(pk) --rpc-url bsc-testnet --verify
+	# Polygon Amoy
+	forge script script/testnet/UpgradeOpLend.s.sol:UpgradeOpLendTestnet -vvv --slow --broadcast --private-key $(pk) --rpc-url polygon-testnet --verify
 
 deploy-oft-mainnet:
-	forge script script/mainnet/DeployOFT.s.sol:DeployOFT --slow --broadcast --ledger --hd-paths "$(hd)" --rpc-url https://polygon-bor-rpc.publicnode.com --verify
+	forge script script/mainnet/DeployOFT.s.sol:DeployOFT --slow --broadcast --ledger --hd-paths "$(hd)" --rpc-url polygon --verify
   # If deploying on plume/blockscout setup
 	# forge script script/mainnet/DeployOFT.s.sol:DeployOFT --slow --broadcast --ledger --hd-paths "$(hd)" --rpc-url https://rpc.plume.org --verify --verifier blockscout --verifier-url https://explorer.plume.org/api
 
@@ -96,34 +107,34 @@ upgrade-oplend-mainnet:
 	forge cache clean && forge clean
 	forge compile
 	# Ethereum: proposes `updateOpLendImplementation` on the factory
-	forge script script/mainnet/UpgradeOpLend.s.sol:DeployOpLendImplementation --slow --broadcast --ledger --hd-paths "$(hd)" --rpc-url https://ethereum-rpc.publicnode.com --verify
-	LEDGER_HD_PATH="$(hd)" forge script script/mainnet/UpgradeOpLend.s.sol:ProposeOpLendUpgrade --broadcast --rpc-url https://ethereum-rpc.publicnode.com
+	forge script script/mainnet/UpgradeOpLend.s.sol:DeployOpLendImplementation --slow --broadcast --ledger --hd-paths "$(hd)" --rpc-url mainnet --verify
+	LEDGER_HD_PATH="$(hd)" forge script script/mainnet/UpgradeOpLend.s.sol:ProposeOpLendUpgrade --broadcast --rpc-url mainnet
 	# Other chains: proposes `upgradeTo` on the chain's beacon
 	# Arbitrum
-	# forge script script/mainnet/UpgradeOpLend.s.sol:DeployOpLendImplementation --slow --broadcast --ledger --hd-paths "$(hd)" --rpc-url https://arbitrum-one-rpc.publicnode.com --verify
-	# LEDGER_HD_PATH="$(hd)" forge script script/mainnet/UpgradeOpLend.s.sol:ProposeOpLendUpgrade --broadcast --rpc-url https://arbitrum-one-rpc.publicnode.com
+	forge script script/mainnet/UpgradeOpLend.s.sol:DeployOpLendImplementation --slow --broadcast --ledger --hd-paths "$(hd)" --rpc-url arbitrum --verify
+	LEDGER_HD_PATH="$(hd)" forge script script/mainnet/UpgradeOpLend.s.sol:ProposeOpLendUpgrade --broadcast --rpc-url arbitrum
 	# Base
-	# forge script script/mainnet/UpgradeOpLend.s.sol:DeployOpLendImplementation --slow --broadcast --ledger --hd-paths "$(hd)" --rpc-url https://base-rpc.publicnode.com --verify
-	# LEDGER_HD_PATH="$(hd)" forge script script/mainnet/UpgradeOpLend.s.sol:ProposeOpLendUpgrade --broadcast --rpc-url https://base-rpc.publicnode.com
+	forge script script/mainnet/UpgradeOpLend.s.sol:DeployOpLendImplementation --slow --broadcast --ledger --hd-paths "$(hd)" --rpc-url base --verify
+	LEDGER_HD_PATH="$(hd)" forge script script/mainnet/UpgradeOpLend.s.sol:ProposeOpLendUpgrade --broadcast --rpc-url base
 	# BSC
-	# forge script script/mainnet/UpgradeOpLend.s.sol:DeployOpLendImplementation --slow --broadcast --ledger --hd-paths "$(hd)" --rpc-url https://bsc-rpc.publicnode.com --verify
-	# LEDGER_HD_PATH="$(hd)" forge script script/mainnet/UpgradeOpLend.s.sol:ProposeOpLendUpgrade --broadcast --rpc-url https://bsc-rpc.publicnode.com
+	forge script script/mainnet/UpgradeOpLend.s.sol:DeployOpLendImplementation --slow --broadcast --ledger --hd-paths "$(hd)" --rpc-url bsc --verify
+	LEDGER_HD_PATH="$(hd)" forge script script/mainnet/UpgradeOpLend.s.sol:ProposeOpLendUpgrade --broadcast --rpc-url bsc
 	# Polygon
-	# forge script script/mainnet/UpgradeOpLend.s.sol:DeployOpLendImplementation --slow --broadcast --ledger --hd-paths "$(hd)" --rpc-url https://polygon-bor-rpc.publicnode.com --verify
-	# LEDGER_HD_PATH="$(hd)" forge script script/mainnet/UpgradeOpLend.s.sol:ProposeOpLendUpgrade --broadcast --rpc-url https://polygon-bor-rpc.publicnode.com
+	forge script script/mainnet/UpgradeOpLend.s.sol:DeployOpLendImplementation --slow --broadcast --ledger --hd-paths "$(hd)" --rpc-url polygon --verify
+	LEDGER_HD_PATH="$(hd)" forge script script/mainnet/UpgradeOpLend.s.sol:ProposeOpLendUpgrade --broadcast --rpc-url polygon
 	# Sonic
-	# forge script script/mainnet/UpgradeOpLend.s.sol:DeployOpLendImplementation --slow --broadcast --ledger --hd-paths "$(hd)" --rpc-url https://sonic-rpc.publicnode.com:443 --verify
-	# LEDGER_HD_PATH="$(hd)" forge script script/mainnet/UpgradeOpLend.s.sol:ProposeOpLendUpgrade --broadcast --rpc-url https://sonic-rpc.publicnode.com:443
+	forge script script/mainnet/UpgradeOpLend.s.sol:DeployOpLendImplementation --slow --broadcast --ledger --hd-paths "$(hd)" --rpc-url sonic --verify
+	LEDGER_HD_PATH="$(hd)" forge script script/mainnet/UpgradeOpLend.s.sol:ProposeOpLendUpgrade --broadcast --rpc-url sonic
 	# Linea
-	# forge script script/mainnet/UpgradeOpLend.s.sol:DeployOpLendImplementation --slow --broadcast --ledger --hd-paths "$(hd)" --rpc-url https://linea-rpc.publicnode.com --verify
-	# LEDGER_HD_PATH="$(hd)" forge script script/mainnet/UpgradeOpLend.s.sol:ProposeOpLendUpgrade --broadcast --rpc-url https://linea-rpc.publicnode.com
+	forge script script/mainnet/UpgradeOpLend.s.sol:DeployOpLendImplementation --slow --broadcast --ledger --hd-paths "$(hd)" --rpc-url linea --verify
+	LEDGER_HD_PATH="$(hd)" forge script script/mainnet/UpgradeOpLend.s.sol:ProposeOpLendUpgrade --broadcast --rpc-url linea
 
 deploy-oft-testnet:
 	forge script script/testnet/DeployOFT.s.sol:DeployOFTTestnet --slow --broadcast --private-key $(pk) --verify
 
 deploy-rewards-mainnet:
 	forge cache clean && forge clean
-	forge script script/mainnet/DeployRewards.s.sol:DeployRewards --slow --broadcast --ledger --hd-paths "$(hd)" --rpc-url https://base-rpc.publicnode.com --verify
+	forge script script/mainnet/DeployRewards.s.sol:DeployRewards --slow --broadcast --ledger --hd-paths "$(hd)" --rpc-url base --verify
   # If deploying on plume/blockscout setup
 	# forge script script/mainnet/DeployRewards.s.sol:DeployRewards --slow --broadcast --ledger --hd-paths "$(hd)" --rpc-url https://rpc.plume.org --verify --verifier blockscout --verifier-url https://explorer.plume.org/api
 
@@ -131,26 +142,26 @@ upgrade-rewards-mainnet:
 	forge cache clean && forge clean
 	forge compile
 	# Ethereum
-	forge script script/mainnet/UpgradeRewards.s.sol:DeployUUPSImplementation --slow --broadcast --ledger --hd-paths "$(hd)" --rpc-url https://ethereum-rpc.publicnode.com --verify
-	LEDGER_HD_PATH="$(hd)" forge script script/mainnet/UpgradeRewards.s.sol:ProposeUUPSUpgrade --broadcast --rpc-url https://ethereum-rpc.publicnode.com
+	forge script script/mainnet/UpgradeRewards.s.sol:DeployUUPSImplementation --slow --broadcast --ledger --hd-paths "$(hd)" --rpc-url mainnet --verify
+	LEDGER_HD_PATH="$(hd)" forge script script/mainnet/UpgradeRewards.s.sol:ProposeUUPSUpgrade --broadcast --rpc-url mainnet
 	# Arbitrum
-	# forge script script/mainnet/UpgradeRewards.s.sol:DeployUUPSImplementation --slow --broadcast --ledger --hd-paths "$(hd)" --rpc-url https://arbitrum-one-rpc.publicnode.com --verify
-	# LEDGER_HD_PATH="$(hd)" forge script script/mainnet/UpgradeRewards.s.sol:ProposeUUPSUpgrade --broadcast --rpc-url https://arbitrum-one-rpc.publicnode.com
+	forge script script/mainnet/UpgradeRewards.s.sol:DeployUUPSImplementation --slow --broadcast --ledger --hd-paths "$(hd)" --rpc-url arbitrum --verify
+	LEDGER_HD_PATH="$(hd)" forge script script/mainnet/UpgradeRewards.s.sol:ProposeUUPSUpgrade --broadcast --rpc-url arbitrum
 	# Base
-	# forge script script/mainnet/UpgradeRewards.s.sol:DeployUUPSImplementation --slow --broadcast --ledger --hd-paths "$(hd)" --rpc-url https://base-rpc.publicnode.com --verify
-	# LEDGER_HD_PATH="$(hd)" forge script script/mainnet/UpgradeRewards.s.sol:ProposeUUPSUpgrade --broadcast --rpc-url https://base-rpc.publicnode.com
+	forge script script/mainnet/UpgradeRewards.s.sol:DeployUUPSImplementation --slow --broadcast --ledger --hd-paths "$(hd)" --rpc-url base --verify
+	LEDGER_HD_PATH="$(hd)" forge script script/mainnet/UpgradeRewards.s.sol:ProposeUUPSUpgrade --broadcast --rpc-url base
 	# BSC
-	# forge script script/mainnet/UpgradeRewards.s.sol:DeployUUPSImplementation --slow --broadcast --ledger --hd-paths "$(hd)" --rpc-url https://bsc-rpc.publicnode.com --verify
-	# LEDGER_HD_PATH="$(hd)" forge script script/mainnet/UpgradeRewards.s.sol:ProposeUUPSUpgrade --broadcast --rpc-url https://bsc-rpc.publicnode.com
+	forge script script/mainnet/UpgradeRewards.s.sol:DeployUUPSImplementation --slow --broadcast --ledger --hd-paths "$(hd)" --rpc-url bsc --verify
+	LEDGER_HD_PATH="$(hd)" forge script script/mainnet/UpgradeRewards.s.sol:ProposeUUPSUpgrade --broadcast --rpc-url bsc
 	# Polygon
-	# forge script script/mainnet/UpgradeRewards.s.sol:DeployUUPSImplementation --slow --broadcast --ledger --hd-paths "$(hd)" --rpc-url https://polygon-bor-rpc.publicnode.com --verify
-	# LEDGER_HD_PATH="$(hd)" forge script script/mainnet/UpgradeRewards.s.sol:ProposeUUPSUpgrade --broadcast --rpc-url https://polygon-bor-rpc.publicnode.com
+	forge script script/mainnet/UpgradeRewards.s.sol:DeployUUPSImplementation --slow --broadcast --ledger --hd-paths "$(hd)" --rpc-url polygon --verify
+	LEDGER_HD_PATH="$(hd)" forge script script/mainnet/UpgradeRewards.s.sol:ProposeUUPSUpgrade --broadcast --rpc-url polygon
 	# Sonic
-	# forge script script/mainnet/UpgradeRewards.s.sol:DeployUUPSImplementation --slow --broadcast --ledger --hd-paths "$(hd)" --rpc-url https://sonic-rpc.publicnode.com:443 --verify
-	# LEDGER_HD_PATH="$(hd)" forge script script/mainnet/UpgradeRewards.s.sol:ProposeUUPSUpgrade --broadcast --rpc-url https://sonic-rpc.publicnode.com:443
+	forge script script/mainnet/UpgradeRewards.s.sol:DeployUUPSImplementation --slow --broadcast --ledger --hd-paths "$(hd)" --rpc-url sonic --verify
+	LEDGER_HD_PATH="$(hd)" forge script script/mainnet/UpgradeRewards.s.sol:ProposeUUPSUpgrade --broadcast --rpc-url sonic
 	# Linea
-	# forge script script/mainnet/UpgradeRewards.s.sol:DeployUUPSImplementation --slow --broadcast --ledger --hd-paths "$(hd)" --rpc-url https://linea-rpc.publicnode.com --verify
-	# LEDGER_HD_PATH="$(hd)" forge script script/mainnet/UpgradeRewards.s.sol:ProposeUUPSUpgrade --broadcast --rpc-url https://linea-rpc.publicnode.com
+	forge script script/mainnet/UpgradeRewards.s.sol:DeployUUPSImplementation --slow --broadcast --ledger --hd-paths "$(hd)" --rpc-url linea --verify
+	LEDGER_HD_PATH="$(hd)" forge script script/mainnet/UpgradeRewards.s.sol:ProposeUUPSUpgrade --broadcast --rpc-url linea
 
 upgrade-rewards-mainnet-no-safe:
 	forge cache clean && forge clean
@@ -166,30 +177,30 @@ upgrade-rewards-testnet:
 	forge cache clean && forge clean
 	forge compile
 	# Ethereum Sepolia (Glamsterdam: --skip-simulation, see upgrade-factory-testnet)
-	forge script script/testnet/UpgradeRewards.s.sol:UpgradeRewards --slow --skip-simulation --broadcast --private-key $(pk) --rpc-url https://ethereum-sepolia-rpc.publicnode.com --verify
+	forge script script/testnet/UpgradeRewards.s.sol:UpgradeRewards --slow --skip-simulation --broadcast --private-key $(pk) --rpc-url sepolia --verify
 	# Arbitrum Sepolia
-	# forge script script/testnet/UpgradeRewards.s.sol:UpgradeRewards --slow --broadcast --private-key $(pk) --rpc-url https://arbitrum-sepolia-rpc.publicnode.com --verify
+	forge script script/testnet/UpgradeRewards.s.sol:UpgradeRewards --slow --broadcast --private-key $(pk) --rpc-url arbitrum-sepolia --verify
 	# Base Sepolia
-	# forge script script/testnet/UpgradeRewards.s.sol:UpgradeRewards --slow --broadcast --private-key $(pk) --rpc-url https://base-sepolia-rpc.publicnode.com --verify
+	forge script script/testnet/UpgradeRewards.s.sol:UpgradeRewards --slow --broadcast --private-key $(pk) --rpc-url base-sepolia --verify
 	# BSC Testnet
-	# forge script script/testnet/UpgradeRewards.s.sol:UpgradeRewards --slow --broadcast --private-key $(pk) --rpc-url https://bsc-testnet-dataseed.bnbchain.org --verify
+	forge script script/testnet/UpgradeRewards.s.sol:UpgradeRewards --slow --broadcast --private-key $(pk) --rpc-url bsc-testnet --verify
 	# Polygon Amoy
-	# forge script script/testnet/UpgradeRewards.s.sol:UpgradeRewards --slow --broadcast --private-key $(pk) --rpc-url https://polygon-amoy-bor-rpc.publicnode.com --verify
+	forge script script/testnet/UpgradeRewards.s.sol:UpgradeRewards --slow --broadcast --private-key $(pk) --rpc-url polygon-testnet --verify
 
 deploy-restitution-mainnet:
 	forge cache clean && forge clean
-	forge script script/mainnet/DeployRestitution.s.sol:DeployRestitution --slow --broadcast --ledger --hd-paths "$(hd)" --rpc-url https://ethereum-rpc.publicnode.com --verify
+	forge script script/mainnet/DeployRestitution.s.sol:DeployRestitution --slow --broadcast --ledger --hd-paths "$(hd)" --rpc-url mainnet --verify
 
 upgrade-restitution-mainnet:
 	forge cache clean && forge clean
 	forge compile
-	forge script script/mainnet/UpgradeRestitution.s.sol:DeployUUPSImplementation --slow --broadcast --ledger --hd-paths "$(hd)" --rpc-url https://ethereum-rpc.publicnode.com --verify
-	LEDGER_HD_PATH="$(hd)" forge script script/mainnet/UpgradeRestitution.s.sol:ProposeUUPSUpgrade --broadcast --rpc-url https://ethereum-rpc.publicnode.com
+	forge script script/mainnet/UpgradeRestitution.s.sol:DeployUUPSImplementation --slow --broadcast --ledger --hd-paths "$(hd)" --rpc-url mainnet --verify
+	LEDGER_HD_PATH="$(hd)" forge script script/mainnet/UpgradeRestitution.s.sol:ProposeUUPSUpgrade --broadcast --rpc-url mainnet
 
 upgrade-restitution-mainnet-no-safe:
 	forge cache clean && forge clean
 	forge compile
-	forge script script/mainnet/UpgradeRestitution.s.sol:UpgradeRestitution --slow --broadcast --ledger --hd-paths "$(hd)" --rpc-url https://ethereum-rpc.publicnode.com --verify
+	forge script script/mainnet/UpgradeRestitution.s.sol:UpgradeRestitution --slow --broadcast --ledger --hd-paths "$(hd)" --rpc-url mainnet --verify
 
 deploy-restitution-testnet:
 	forge cache clean && forge clean
@@ -199,22 +210,22 @@ deploy-restitution-testnet:
 upgrade-restitution-testnet:
 	forge cache clean && forge clean
 	forge compile
-	forge script script/testnet/UpgradeRestitution.s.sol:UpgradeRestitution --slow --broadcast --private-key $(pk) --rpc-url https://ethereum-sepolia-rpc.publicnode.com --verify
+	forge script script/testnet/UpgradeRestitution.s.sol:UpgradeRestitution --slow --broadcast --private-key $(pk) --rpc-url sepolia --verify
 
 deploy-oracle-mainnet:
 	forge cache clean && forge clean
-	forge script script/mainnet/DeployOracle.s.sol:DeployOracle --slow --broadcast --ledger --hd-paths "$(hd)" --rpc-url https://ethereum-rpc.publicnode.com --verify
+	forge script script/mainnet/DeployOracle.s.sol:DeployOracle --slow --broadcast --ledger --hd-paths "$(hd)" --rpc-url mainnet --verify
 
 upgrade-oracle-mainnet:
 	forge cache clean && forge clean
 	forge compile
-	forge script script/mainnet/UpgradeOracle.s.sol:DeployUUPSImplementation --slow --broadcast --ledger --hd-paths "$(hd)" --rpc-url https://ethereum-rpc.publicnode.com --verify
-	LEDGER_HD_PATH="$(hd)" forge script script/mainnet/UpgradeOracle.s.sol:ProposeUUPSUpgrade --broadcast --rpc-url https://ethereum-rpc.publicnode.com
+	forge script script/mainnet/UpgradeOracle.s.sol:DeployUUPSImplementation --slow --broadcast --ledger --hd-paths "$(hd)" --rpc-url mainnet --verify
+	LEDGER_HD_PATH="$(hd)" forge script script/mainnet/UpgradeOracle.s.sol:ProposeUUPSUpgrade --broadcast --rpc-url mainnet
 
 upgrade-oracle-mainnet-no-safe:
 	forge cache clean && forge clean
 	forge compile
-	forge script script/mainnet/UpgradeOracle.s.sol:UpgradeOracle --slow --broadcast --ledger --hd-paths "$(hd)" --rpc-url https://ethereum-rpc.publicnode.com --verify
+	forge script script/mainnet/UpgradeOracle.s.sol:UpgradeOracle --slow --broadcast --ledger --hd-paths "$(hd)" --rpc-url mainnet --verify
 
 deploy-oracle-testnet:
 	forge cache clean && forge clean
@@ -224,22 +235,22 @@ deploy-oracle-testnet:
 upgrade-oracle-testnet:
 	forge cache clean && forge clean
 	forge compile
-	forge script script/testnet/UpgradeOracle.s.sol:UpgradeOracle --slow --broadcast --private-key $(pk) --rpc-url https://ethereum-sepolia-rpc.publicnode.com --verify
+	forge script script/testnet/UpgradeOracle.s.sol:UpgradeOracle --slow --broadcast --private-key $(pk) --rpc-url sepolia --verify
 
 deploy-oplend-wallet-mainnet:
 	forge cache clean && forge clean
-	forge script script/mainnet/DeployOpLendWallet.s.sol:DeployOpLendWallet --slow --broadcast --ledger --hd-paths "$(hd)" --rpc-url https://ethereum-rpc.publicnode.com --verify
+	forge script script/mainnet/DeployOpLendWallet.s.sol:DeployOpLendWallet --slow --broadcast --ledger --hd-paths "$(hd)" --rpc-url mainnet --verify
 
 upgrade-oplend-wallet-mainnet:
 	forge cache clean && forge clean
 	forge compile
-	forge script script/mainnet/UpgradeOpLendWallet.s.sol:DeployUUPSImplementation --slow --broadcast --ledger --hd-paths "$(hd)" --rpc-url https://ethereum-rpc.publicnode.com --verify
-	LEDGER_HD_PATH="$(hd)" forge script script/mainnet/UpgradeOpLendWallet.s.sol:ProposeUUPSUpgrade --broadcast --rpc-url https://ethereum-rpc.publicnode.com
+	forge script script/mainnet/UpgradeOpLendWallet.s.sol:DeployUUPSImplementation --slow --broadcast --ledger --hd-paths "$(hd)" --rpc-url mainnet --verify
+	LEDGER_HD_PATH="$(hd)" forge script script/mainnet/UpgradeOpLendWallet.s.sol:ProposeUUPSUpgrade --broadcast --rpc-url mainnet
 
 upgrade-oplend-wallet-mainnet-no-safe:
 	forge cache clean && forge clean
 	forge compile
-	forge script script/mainnet/UpgradeOpLendWallet.s.sol:UpgradeOpLendWallet --slow --broadcast --ledger --hd-paths "$(hd)" --rpc-url https://ethereum-rpc.publicnode.com --verify
+	forge script script/mainnet/UpgradeOpLendWallet.s.sol:UpgradeOpLendWallet --slow --broadcast --ledger --hd-paths "$(hd)" --rpc-url mainnet --verify
 
 deploy-oplend-wallet-testnet:
 	forge cache clean && forge clean
@@ -250,7 +261,7 @@ upgrade-oplend-wallet-testnet:
 	forge cache clean && forge clean
 	forge compile
 	# Sepolia runs Glamsterdam: --skip-simulation, see upgrade-factory-testnet
-	forge script script/testnet/UpgradeOpLendWallet.s.sol:UpgradeOpLendWallet --slow --skip-simulation --broadcast --private-key $(pk) --rpc-url https://ethereum-sepolia-rpc.publicnode.com --verify
+	forge script script/testnet/UpgradeOpLendWallet.s.sol:UpgradeOpLendWallet --slow --skip-simulation --broadcast --private-key $(pk) --rpc-url sepolia --verify
 
 set-peer-factory:
 	forge script script/SetOpLendPeerFactory.s.sol:SetOpLendPeerFactory --slow --broadcast --private-key $(pk)
@@ -268,7 +279,7 @@ deploy-usdc:
 	forge script script/testnet/DeployDummyUSDC.s.sol:DeployDummyUSDC --slow --broadcast --private-key $(pk) --verify
 
 deploy-adapter-mainnet:
-	forge script script/mainnet/Deploy1InchAdapter.s.sol:Deploy1InchAdapter --slow --broadcast --ledger --hd-paths "$(hd)" --rpc-url https://ethereum-rpc.publicnode.com --verify
+	forge script script/mainnet/Deploy1InchAdapter.s.sol:Deploy1InchAdapter --slow --broadcast --ledger --hd-paths "$(hd)" --rpc-url mainnet --verify
 
 deploy-adapter-testnet:
 	forge script script/testnet/Deploy1InchAdapter.s.sol:Deploy1InchAdapter --slow --broadcast --private-key $(pk) --verify
