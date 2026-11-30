@@ -15,6 +15,7 @@ help:
 	@echo 'make remappings: generate remappings links for dependencies'
 	@echo 'make deploy-factory rpc=[your_rpc_url] pk=[your_private_key]: deploy factory'
 	@echo 'make upgrade-factory-testnet pk=[your_private_key]: upgrade the Sepolia factory to the build (aborts unless the fork simulation passes)'
+	@echo 'make upgrade-oplend-testnet pk=[your_private_key]: deploy a new opLEND implementation and point the Sepolia factory beacon at it (every upgradeable opLEND of Sepolia)'
 	@echo 'make deploy-oft-mainnet pk=[your_private_key]: deploy opLend OFT'
 	@echo 'make deploy-oft-testnet pk=[your_private_key]: deploy opLend OFT on sepolia testnet'
 	@echo 'make deploy-rewards-mainnet pk=[your_private_key]: deploy rewards contract'
@@ -73,6 +74,13 @@ deploy-facet-upgrade-mainnet:
 # --skip-simulation makes forge use the node's eth_estimateGas per tx instead.
 upgrade-factory-testnet:
 	forge script script/testnet/UpgradeFactory.s.sol:UpgradeFactoryTestnet -vvv --slow --skip-simulation --broadcast --private-key $(pk) --rpc-url https://ethereum-sepolia-rpc.publicnode.com --verify
+
+# The beacon update is estimated right after the implementation deployment: the Tenderly gateway serves consistent state,
+# publicnode's load balancer can answer from a node that has not seen the deployment yet.
+upgrade-oplend-testnet:
+	forge cache clean && forge clean
+	forge compile
+	forge script script/testnet/UpgradeOpLend.s.sol:UpgradeOpLendTestnet -vvv --slow --skip-simulation --broadcast --private-key $(pk) --rpc-url https://sepolia.gateway.tenderly.co --verify
 
 deploy-oft-mainnet:
 	forge script script/mainnet/DeployOFT.s.sol:DeployOFT --slow --broadcast --ledger --hd-paths "$(hd)" --rpc-url https://polygon-bor-rpc.publicnode.com --verify

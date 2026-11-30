@@ -27,12 +27,12 @@ Rewards). Plume is out of scope (network to be deprecated).
 - [x] `script/testnet/UpgradeOpLendWallet.s.sol` targets the Sepolia wallet (`Constants.TESTNET_OPLEND_WALLET`).
 - [x] `upgrade-rewards-testnet` (Sepolia line) and `upgrade-oplend-wallet-testnet` run with `--skip-simulation`
       (Sepolia runs Glamsterdam).
-- [ ] Release commit frozen (was `0993c46`; reopened for the `Refunded` event change): commit it, then use its hash
-      here. The mainnet factory script requires the Sepolia factory to match the build exactly: any facet change after
-      the Sepolia upgrade means upgrading Sepolia again. Before each step, `git diff --quiet <release> -- src script
-      Makefile foundry.toml lib package-lock.json` must succeed.
-- [ ] `make tests` green.
-- [ ] `make abi` committed, then leaves `abis/` unchanged.
+- [x] Release commit frozen: `35ff97c` (feat(factory): add eurc_amount to refunded event data). The mainnet factory
+      script requires the Sepolia factory to match the build exactly: any facet change after the Sepolia upgrade means
+      upgrading Sepolia again. Before each step, `git diff --quiet 35ff97c -- src script Makefile foundry.toml lib
+      package-lock.json` must succeed.
+- [x] `make tests` green.
+- [x] `make abi` leaves `abis/` unchanged.
 - [ ] Environment: `ETHERSCAN_API_KEY` exported, `npm ci` done (`@openzeppelin/upgrades-core` 1.48.0 runs the OZ
       validation via ffi), `jq` / `curl` / `cast` on PATH, Ledger unlocked on the Ethereum app.
 - [ ] OZ validation (upgrades-core 1.48.0) rejects build info that is not from a full compilation: every `forge script`
@@ -41,20 +41,25 @@ Rewards). Plume is out of scope (network to be deprecated).
 
 ## 1. Sepolia rehearsal (required: the mainnet factory script checks Sepolia)
 
-- [ ] Factory: `make upgrade-factory-testnet pk=…`
-- [ ] opLEND (no script: `DeployOpLendImplementation` hardcodes the mainnet LZ endpoint and the Sepolia beacon is owned
-      by the factory):
-  ```bash
-  forge create src/opLend.sol:LendOperation --constructor-args 0x6EDCE65403992e310A62460808c4b910D972f10f \
-    --private-key $PK --rpc-url sepolia --broadcast --verify
-  cast send 0x2d5B2288b0Ec1A817ACb9DEe318A9089aAF26511 "updateOpLendImplementation(address)" <impl> \
-    --private-key $PK --rpc-url sepolia
-  ```
+- [x] Factory: `make upgrade-factory-testnet pk=…`
+  - Utils library + Admin / Getters / Invest / Operations deployed through CREATE2 (2026-11-30, nonces 796–800).
+  - `diamondCut` (nonce 801, tx `0x26d0a055ac5349d83fb355df9d96829dbc80f90c10f937a04d004bc6a343beea`): first attempt
+    failed gas estimation ("LibDiamondCut: New facet has no code", publicnode load balancer behind the deployments),
+    resumed with `--resume --rpc-url https://sepolia.gateway.tenderly.co`. Contracts verified; the dry run reports
+    "No change: the diamond matches the build".
+  - If publicnode lags on a later Sepolia step ("block not found", missing code right after a deployment), rerun it with
+    `--rpc-url https://sepolia.gateway.tenderly.co` (`--resume` for a script whose broadcast stopped midway).
+- [ ] opLEND: `make upgrade-oplend-testnet pk=…` (`script/testnet/UpgradeOpLend.s.sol`: OZ-validates and deploys the
+      implementation for the Sepolia LZ endpoint `0x6EDCE65403992e310A62460808c4b910D972f10f`, then calls
+      `factory.updateOpLendImplementation`; aborts unless the factory-owned beacon
+      `0xafAE3c5E679e9E8E904d0b5065b3984f3410E235` points at the new implementation). Current implementation
+      `0x32212e0cDe995C6879504609E209d4E2614a5D8a`.
 - [ ] Rewards: `make upgrade-rewards-testnet pk=…` (other testnets optional, commented in the Makefile)
 - [ ] OpLendWallet: `make upgrade-oplend-wallet-testnet pk=…`
 - [ ] Sepolia smoke tests:
   - [ ] factory `voidNonce` (signed path and owner path)
-  - [ ] `opLendVoidNonce` on a beacon-proxied op
+  - [ ] `opLendVoidNonce` on a beacon-proxied op: all 17 Sepolia ops are legacy `LendOperationV1`, create a test
+        operation first (`createOperation`, it deploys a beacon proxy)
   - [ ] wallet `voidNonce`
   - [ ] new `refundUser` / `batchRefundUsers`
   - [ ] `fiatRefund`
