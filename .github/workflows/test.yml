@@ -53,5 +53,5 @@ jobs:
 
       - name: Run Forge tests
         run: |
-          forge test -vvv --fork-url https://ethereum-rpc.publicnode.com
+          forge test -vvv --fork-url mainnet
         id: test
