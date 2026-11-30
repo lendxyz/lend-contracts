@@ -23,6 +23,6 @@
   },
   "dependencies": {
     "@layerzerolabs/lz-evm-v1-0.7": "^2.0.6",
-    "@openzeppelin/upgrades-core": "^1.44.2"
+    "@openzeppelin/upgrades-core": "^1.48.0"
   }
 }

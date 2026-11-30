@@ -24,6 +24,8 @@ $ make install
 $ make build
 ```
 
+The OpenZeppelin upgrade validations need `out/` to hold a single, non-incremental compilation. `make build`, `make tests` and the deploy/upgrade targets recompile from an empty `out/` only when a source, the config, a dependency or forge changed since the last such build, and reuse it otherwise. `make clean` forces the next one.
+
 ### Test and tests coverage
 
 ```shell
