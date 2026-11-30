@@ -9,8 +9,7 @@ contract UpgradeOpLendWallet is Script, Constants {
     function run() external {
         vm.startBroadcast();
 
-        address proxyAddress = address(0); // TODO: replace with actual deploy here
-        Upgrades.upgradeProxy(proxyAddress, "OpLendWallet.sol:OpLendWallet", "");
+        Upgrades.upgradeProxy(TESTNET_OPLEND_WALLET, "OpLendWallet.sol:OpLendWallet", "");
 
         vm.stopBroadcast();
     }

@@ -157,8 +157,8 @@ deploy-rewards-testnet:
 upgrade-rewards-testnet:
 	forge cache clean && forge clean
 	forge compile
-	# Ethereum Sepolia
-	forge script script/testnet/UpgradeRewards.s.sol:UpgradeRewards --slow --broadcast --private-key $(pk) --rpc-url https://ethereum-sepolia-rpc.publicnode.com --verify
+	# Ethereum Sepolia (Glamsterdam: --skip-simulation, see upgrade-factory-testnet)
+	forge script script/testnet/UpgradeRewards.s.sol:UpgradeRewards --slow --skip-simulation --broadcast --private-key $(pk) --rpc-url https://ethereum-sepolia-rpc.publicnode.com --verify
 	# Arbitrum Sepolia
 	# forge script script/testnet/UpgradeRewards.s.sol:UpgradeRewards --slow --broadcast --private-key $(pk) --rpc-url https://arbitrum-sepolia-rpc.publicnode.com --verify
 	# Base Sepolia
@@ -241,7 +241,8 @@ deploy-oplend-wallet-testnet:
 upgrade-oplend-wallet-testnet:
 	forge cache clean && forge clean
 	forge compile
-	forge script script/testnet/UpgradeOpLendWallet.s.sol:UpgradeOpLendWallet --slow --broadcast --private-key $(pk) --rpc-url https://ethereum-sepolia-rpc.publicnode.com --verify
+	# Sepolia runs Glamsterdam: --skip-simulation, see upgrade-factory-testnet
+	forge script script/testnet/UpgradeOpLendWallet.s.sol:UpgradeOpLendWallet --slow --skip-simulation --broadcast --private-key $(pk) --rpc-url https://ethereum-sepolia-rpc.publicnode.com --verify
 
 set-peer-factory:
 	forge script script/SetOpLendPeerFactory.s.sol:SetOpLendPeerFactory --slow --broadcast --private-key $(pk)

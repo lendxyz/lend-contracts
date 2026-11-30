@@ -8,6 +8,7 @@ import {ERC20Upgradeable} from "@openzeppelin/contracts-upgradeable/token/ERC20/
 import {OFTCoreUpgradeable} from "@layerzerolabs/oft-evm-upgradeable/contracts/oft/OFTCoreUpgradeable.sol";
 import {OwnableUpgradeable} from "@openzeppelin/contracts-upgradeable/access/OwnableUpgradeable.sol";
 
+/// @custom:oz-upgrades-from src/legacy/opLend/LendOperationV2.sol:LendOperationV2
 contract LendOperation is OwnableUpgradeable, ERC20Upgradeable, OFTCoreUpgradeable {
     uint8 private constant DECIMALS = 6;
 

@@ -212,6 +212,7 @@ contract Constants {
 
     address internal constant MAINNET_ORACLE = address(0xf67800302318D0B4f34dCAE98F3aAb129D76856C);
     address internal constant MAINNET_OPLEND_WALLET = address(0x5Be7FF28AE03FD76e0765b758205A3fA20347424);
+    address internal constant TESTNET_OPLEND_WALLET = address(0xfC12466C33cFfD651dF352C815CDD9CC5aCc6D59);
 
     /// @dev OZ upgrades validation of the opLEND implementation, LayerZero upgradeable OApp by-design exceptions:
     ///      - its constructor sets the endpoint and decimal conversion rate as implementation immutables.
