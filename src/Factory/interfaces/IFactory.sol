@@ -13,7 +13,11 @@ interface ILendFactory {
         uint256 indexed operationId, uint32 chainId, uint32 indexed lzEndpointId, bytes32 indexed peerAddress
     );
     event Refunded(
-        address indexed investor, uint256 indexed operationId, uint256 indexed usdcAmount, uint256 sharesRefunded
+        address indexed investor,
+        uint256 indexed operationId,
+        uint256 indexed usdcAmount,
+        uint256 eurcAmount,
+        uint256 sharesRefunded
     );
     event InvestedFiat(
         address indexed investor, address indexed opLendDestination, uint256 indexed operationId, uint256 sharesBought

@@ -205,7 +205,7 @@ contract FactoryTest is Test, TestBase {
 
         // Shares only.
         vm.expectEmit(address(factory));
-        emit ILendFactory.Refunded(address(user), 1, 0, sharesToBuy / 2);
+        emit ILendFactory.Refunded(address(user), 1, 0, 0, sharesToBuy / 2);
         factory.refundUser(1, address(user), sharesToBuy / 2, 0, 0);
 
         assertEq(opLend.balanceOf(address(user)), sharesToBuy - sharesToBuy / 2);
@@ -335,7 +335,7 @@ contract FactoryTest is Test, TestBase {
         factory.fiatRefund(1, address(user2), address(user3), bought + 1);
 
         vm.expectEmit(address(factory));
-        emit ILendFactory.Refunded(address(user2), 1, 0, sharesToBuy);
+        emit ILendFactory.Refunded(address(user2), 1, 0, 0, sharesToBuy);
         vm.expectEmit(address(factory));
         emit ILendFactory.RefundedFiat(address(user2), address(user3), 1, sharesToBuy);
         factory.fiatRefund(1, address(user2), address(user3), sharesToBuy);
@@ -634,11 +634,10 @@ contract FactoryTest is Test, TestBase {
 
         assertEq(factory.fundingProgress(1), sharesToBuy * 2);
 
-        // Each token is refunded in kind; the event reports the total in USD.
-        uint256 eurcUsdValue = factory.getAmountIn(1, sharesToBuy);
+        // Each token is refunded in kind and reported in its own units.
         vm.prank(admin);
         vm.expectEmit(address(factory));
-        emit ILendFactory.Refunded(address(user), 1, usdcCost + eurcUsdValue, sharesToBuy * 2);
+        emit ILendFactory.Refunded(address(user), 1, usdcCost, eurcCost, sharesToBuy * 2);
         factory.refundUser(1, address(user), sharesToBuy * 2, usdcCost, eurcCost);
 
         assertEq(usdc.balanceOf(address(user)), initialUsdcBalance);

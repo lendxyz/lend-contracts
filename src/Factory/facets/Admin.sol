@@ -55,7 +55,7 @@ contract Admin {
         s.fundingProgress[id] -= sharesAmount;
         opToken.adminBurn(opLendHolder, sharesAmount);
 
-        emit Events.Refunded(user, id, 0, sharesAmount);
+        emit Events.Refunded(user, id, 0, 0, sharesAmount);
         emit Events.RefundedFiat(user, opLendHolder, id, sharesAmount);
     }
 
@@ -85,8 +85,6 @@ contract Admin {
             opToken.adminBurn(entry.user, entry.sharesToBurn);
         }
 
-        // Refunded reports a USD amount: EURC is converted at the current oracle rate.
-        uint256 usdRefunded = entry.usdcToRefund;
         if (entry.usdcToRefund > 0) {
             if (!usdcFromOwner) s.usdcRaised[id] -= entry.usdcToRefund;
             _payRefund(s.usdc, usdcFromOwner, entry.user, entry.usdcToRefund);
@@ -95,10 +93,9 @@ contract Admin {
         if (entry.eurcToRefund > 0) {
             if (!eurcFromOwner) s.eurcRaised[id] -= entry.eurcToRefund;
             _payRefund(s.eurc, eurcFromOwner, entry.user, entry.eurcToRefund);
-            usdRefunded += Utils.eurToUsd(s.eurUsdOracle, entry.eurcToRefund);
         }
 
-        emit Events.Refunded(entry.user, id, usdRefunded, entry.sharesToBurn);
+        emit Events.Refunded(entry.user, id, entry.usdcToRefund, entry.eurcToRefund, entry.sharesToBurn);
     }
 
     /// @dev Whether the owner pays `amount` of `token`: true when the escrow's `available` does not cover it.
