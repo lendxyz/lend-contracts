@@ -14,7 +14,7 @@ contract DeployRestitutionTestnet is Script, Constants {
         vm.createSelectFork("sepolia");
         vm.startBroadcast();
 
-        address usdcAddress = getTestnetUsdcAddress();
+        address usdcAddress = getUsdcAddress();
 
         // Deploy the implementation contract
         LendRestitution implementation = new LendRestitution();

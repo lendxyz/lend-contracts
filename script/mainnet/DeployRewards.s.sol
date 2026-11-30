@@ -13,7 +13,7 @@ contract DeployRewards is Script, Constants {
         // Deploy the implementation contract
         LendRewards implementation = new LendRewards();
 
-        address usdcAddress = getMainnetUsdcAddress();
+        address usdcAddress = getUsdcAddress();
 
         require(usdcAddress != address(0));
 

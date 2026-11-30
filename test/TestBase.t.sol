@@ -209,7 +209,7 @@ contract TestBase is Test, Constants {
 
         backendSigner = _backendSigner;
         backendSignerPk = _backendSignerPk;
-        usdc = USDC(getMainnetUsdcAddress());
+        usdc = USDC(getUsdcAddress());
         eurc = USDC(mnFactArgs.eurc);
 
         deployDiamond();

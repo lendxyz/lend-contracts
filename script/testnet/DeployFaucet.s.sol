@@ -13,7 +13,7 @@ contract DeployFaucet is Script, Constants {
         vm.createSelectFork("sepolia");
         vm.startBroadcast();
 
-        USDC usdc = USDC(getTestnetUsdcAddress());
+        USDC usdc = USDC(getUsdcAddress());
         LendFaucet faucet = new LendFaucet(tnOwner, address(usdc));
         usdc.mint(address(faucet), 100_000_000_000 * 10 ** 6);
 

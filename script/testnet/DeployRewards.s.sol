@@ -18,7 +18,7 @@ contract DeployRewardsTestnet is Script, Constants {
         // vm.createSelectFork("bsc-testnet");
         vm.startBroadcast();
 
-        address usdcAddress = getTestnetUsdcAddress();
+        address usdcAddress = getUsdcAddress();
 
         // Deploy the implementation contract
         LendRewards implementation = new LendRewards();

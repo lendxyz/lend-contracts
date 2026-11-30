@@ -27,13 +27,13 @@ Rewards). Plume is out of scope (network to be deprecated).
 - [x] `script/testnet/UpgradeOpLendWallet.s.sol` targets the Sepolia wallet (`Constants.TESTNET_OPLEND_WALLET`).
 - [x] `upgrade-rewards-testnet` (Sepolia line) and `upgrade-oplend-wallet-testnet` run with `--skip-simulation`
       (Sepolia runs Glamsterdam).
-- [x] Release commit frozen: `35ff97c` (feat(factory): add eurc_amount to refunded event data). The mainnet factory
-      script requires the Sepolia factory to match the build exactly: any facet change after the Sepolia upgrade means
-      upgrading Sepolia again. Before each step, `git diff --quiet 35ff97c -- src script Makefile foundry.toml lib
-      package-lock.json` must succeed.
+- [x] Release commit frozen: `fd6507b` (feat(scripts): add upgrade oplend script for testnet; contracts unchanged since
+      `35ff97c`). The mainnet factory script requires the Sepolia factory to match the build exactly: any facet change
+      after the Sepolia upgrade means upgrading Sepolia again. Before each step, `git diff --quiet fd6507b -- src script
+      Makefile foundry.toml lib package-lock.json` must succeed.
 - [x] `make tests` green.
 - [x] `make abi` leaves `abis/` unchanged.
-- [ ] Environment: `ETHERSCAN_API_KEY` exported, `npm ci` done (`@openzeppelin/upgrades-core` 1.48.0 runs the OZ
+- [x] Environment: `ETHERSCAN_API_KEY` exported, `npm ci` done (`@openzeppelin/upgrades-core` 1.48.0 runs the OZ
       validation via ffi), `jq` / `curl` / `cast` on PATH, Ledger unlocked on the Ethereum app.
 - [ ] OZ validation (upgrades-core 1.48.0) rejects build info that is not from a full compilation: every `forge script`
       using `Upgrades.*` must run right after `forge cache clean && forge clean && forge compile` (the `make` targets
@@ -49,24 +49,33 @@ Rewards). Plume is out of scope (network to be deprecated).
     "No change: the diamond matches the build".
   - If publicnode lags on a later Sepolia step ("block not found", missing code right after a deployment), rerun it with
     `--rpc-url https://sepolia.gateway.tenderly.co` (`--resume` for a script whose broadcast stopped midway).
-- [ ] opLEND: `make upgrade-oplend-testnet pk=…` (`script/testnet/UpgradeOpLend.s.sol`: OZ-validates and deploys the
-      implementation for the Sepolia LZ endpoint `0x6EDCE65403992e310A62460808c4b910D972f10f`, then calls
-      `factory.updateOpLendImplementation`; aborts unless the factory-owned beacon
-      `0xafAE3c5E679e9E8E904d0b5065b3984f3410E235` points at the new implementation). Current implementation
+- [x] opLEND: `make upgrade-oplend-testnet pk=…` (`script/testnet/UpgradeOpLend.s.sol`). Implementation
+      `0x935d597938EBCA03a2d31277EB950aF9E27881eB` (tx `0xa5f905712a12659ea73cff30241d2e3c1dd735280543e53efce61c93716e3938`),
+      beacon `0xafAE3c5E679e9E8E904d0b5065b3984f3410E235` updated by the factory
+      (tx `0x25d5fc230e4fd8d5606a3339908fa2f2e5aeac21b9980a6f5e0a0af37d446348`). Previous implementation
       `0x32212e0cDe995C6879504609E209d4E2614a5D8a`.
-- [ ] Rewards: `make upgrade-rewards-testnet pk=…` (other testnets optional, commented in the Makefile)
-- [ ] OpLendWallet: `make upgrade-oplend-wallet-testnet pk=…`
-- [ ] Sepolia smoke tests:
-  - [ ] factory `voidNonce` (signed path and owner path)
-  - [ ] `opLendVoidNonce` on a beacon-proxied op: all 17 Sepolia ops are legacy `LendOperationV1`, create a test
-        operation first (`createOperation`, it deploys a beacon proxy)
-  - [ ] wallet `voidNonce`
-  - [ ] new `refundUser` / `batchRefundUsers`
-  - [ ] `fiatRefund`
-  - [ ] `getAmountOutEur`
-  - [ ] `Invested` event carries `asset`
-  - [ ] fiat invest reverts before the operation starts
-- [ ] Backend and indexer validated against Sepolia (see §5).
+- Rewards and OpLendWallet ran on the Tenderly gateway instead of the `make` targets: `Upgrades.upgradeProxy` deploys
+  the implementation, then `upgradeToAndCall` checks its `proxiableUUID` in the next tx, which publicnode can estimate on
+  a node behind the deployment.
+- [x] Rewards: proxy `0xaF01B9B350D3b27f70F383eBC7dA1b5F96cF57Aa` → implementation
+      `0x014c526a63b04f70cd2132f414583f55456c3318` (tx `0xadfb55c1af4c8f6226e068ad9c91436cddf3acd86cbac6807a7c8ae7b5ee5202`).
+- [x] OpLendWallet: proxy `0xfC12466C33cFfD651dF352C815CDD9CC5aCc6D59` → implementation
+      `0xd7f44423f2e32885c425f47a181669b01f650ab8` (tx `0x2750c07ffb4d05602d9c1204c77a1325bf207e4b3ae5c110dce15e51077a647d`).
+- [x] Sepolia smoke tests (2026-11-30, one-off script, not committed), all passed on test operation 18
+      `0x74D7CD8B3002633b2a6abf4cB80D3952633FBEE8` (beacon proxy, canceled at the end):
+  - factory `voidNonce`: owner and signed paths, replay refused, non-owner without signature refused
+  - operation is a proxy of the factory beacon; `getAmountOutEur`; `fiatInvest` refused before start (`OpNotStarted`)
+  - opLEND `voidNonce` through `opLendVoidNonce` and signed; replay refused; `whitelistUser` with a voided nonce
+    refused; `opLendVoidNonce` on legacy op 17 reverts
+  - wallet `voidNonce`: owner and signed paths, replay refused
+  - `invest` / `investEur`: `Invested` carries the asset (USDC, EURC) and the USD value; a nonce voided by
+    `voidNonce` cannot invest
+  - `refundUser` / `batchRefundUsers`: `Refunded(usdcAmount, eurcAmount, sharesRefunded)` per entry, USDC / EURC paid,
+    shares burned
+  - `fiatInvest` / `fiatRefund`: `Invested(asset = 0)`, `InvestedFiat`, `Refunded(0, 0, shares)`, `RefundedFiat`
+  - `getAmountOutEur(17, 1000e6)` = `1e9` shares at `eurPerShares` `1e6`
+- [x] Backend and indexer validated against Sepolia (see §5): operation 18's events cover the new `Invested`,
+      `Refunded`, `RefundedFiat` and `NonceVoided` shapes.
 
 ## 2. Mainnet dry runs (no `--broadcast`: nothing signed nor sent)
 
@@ -79,9 +88,14 @@ forge script script/mainnet/UpgradeRewards.s.sol:DeployUUPSImplementation --rpc-
 forge script script/mainnet/UpgradeOpLendWallet.s.sol:DeployUUPSImplementation --rpc-url $RPC
 ```
 
-- [ ] Factory plan: Admin / Getters / Invest / Operations redeployed, +6 functions, −12 functions; manifest, storage
-      layout, Sepolia match and fork simulation pass.
-- [ ] opLEND, Rewards, OpLendWallet: OZ upgrade validation passes.
+- [x] Factory plan (2026-11-30, commit `fd6507b`): deploy Admin `0x732c8f8406364D93fb76f0e2E2E0fD8fd48A4643`, Getters
+      `0xb5B39aadaA91d56ec45D54Bd85BFaEe166Fe934E`, Invest `0x07F1DE33737D5CEA52A3a6AAE306F0E6468372D5`, Operations
+      `0x1d59fa8c0b80840a85E50026E7e74C15b7307F19` (same CREATE2 addresses as Sepolia) and the `Utils` library
+      `0x17084eB5b191BCd1810650044a4C4fF4AF81fEfE` (5 CREATE2 txs); cut +6 / −12 selectors; manifest, storage layout,
+      Sepolia match and fork simulation pass. Rerun before §3 (2026-11-30): same plan, simulation passed (96 view calls
+      unchanged), ~9.96M gas for the 5 CREATE2 deploys. The Sepolia match check forks the `sepolia` RPC of
+      `foundry.toml` (publicnode): "vm.createSelectFork: … block not found" is its lag, nothing was broadcast, rerun.
+- [x] opLEND, Rewards, OpLendWallet: OZ upgrade validation passes.
 
 ## 3. Mainnet: deploy implementations and propose Safe transactions
 

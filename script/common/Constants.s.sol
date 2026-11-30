@@ -50,7 +50,7 @@ contract Constants {
         return address(0x1a44076050125825900e736c501f859c50fE728c);
     }
 
-    function getMainnetUsdcAddress() public view returns (address) {
+    function getUsdcAddress() public view returns (address) {
         // Ethereum
         if (block.chainid == 1) {
             return address(0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48);
@@ -91,10 +91,6 @@ contract Constants {
             return address(0x176211869cA2b568f2A7D4EE941E073a821EE1ff);
         }
 
-        revert("Unknown chain id");
-    }
-
-    function getTestnetUsdcAddress() public view returns (address) {
         // Sepolia
         if (block.chainid == 11155111) {
             return address(0x73DC60bb3f14852fF727C6C67B187e61A7BB26E8);
@@ -123,7 +119,7 @@ contract Constants {
         revert("Unknown chain id");
     }
 
-    function getMainnetRewardsAddress() public view returns (address) {
+    function getRewardsAddress() public view returns (address) {
         // Ethereum
         if (block.chainid == 1) {
             return address(0xEf4e73216356f10Ebf0E0061187e0fb8ADfAa3c6);
@@ -164,10 +160,6 @@ contract Constants {
             return address(0xAC3FC66A4BfA086B9f888cDb6e5f46bA7459E517);
         }
 
-        revert("Unknown chain id");
-    }
-
-    function getTestnetRewardsAddress() public view returns (address) {
         // Sepolia
         if (block.chainid == 11155111) {
             return address(0xaF01B9B350D3b27f70F383eBC7dA1b5F96cF57Aa);

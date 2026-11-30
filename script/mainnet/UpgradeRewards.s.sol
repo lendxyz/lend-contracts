@@ -10,7 +10,7 @@ contract UpgradeRewards is Script, Constants {
     function run() external {
         vm.startBroadcast();
 
-        Upgrades.upgradeProxy(getMainnetRewardsAddress(), "Rewards.sol:LendRewards", "");
+        Upgrades.upgradeProxy(getRewardsAddress(), "Rewards.sol:LendRewards", "");
 
         vm.stopBroadcast();
     }
@@ -26,6 +26,6 @@ contract DeployUUPSImplementation is UUPSSafeUpgrade {
 /// @notice Step 2 of the Safe upgrade: run without `--ledger`, with `LEDGER_HD_PATH` set.
 contract ProposeUUPSUpgrade is UUPSSafeUpgrade, Constants {
     function run() external {
-        _proposeUpgrade("UpgradeRewards.s.sol", "Rewards.sol:LendRewards", getMainnetRewardsAddress());
+        _proposeUpgrade("UpgradeRewards.s.sol", "Rewards.sol:LendRewards", getRewardsAddress());
     }
 }

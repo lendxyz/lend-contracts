@@ -13,7 +13,7 @@ contract DeployRestitution is Script, Constants {
         // Deploy the implementation contract
         LendRestitution implementation = new LendRestitution();
 
-        address usdcAddress = getMainnetUsdcAddress();
+        address usdcAddress = getUsdcAddress();
 
         require(usdcAddress != address(0));
 
